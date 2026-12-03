@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/lib/core.php';require __DIR__.'/lib/voice.php';
+try{startSession();installed();$a=authorizedAudio(intId($_GET['id']??0));$path=__DIR__.'/lib/storage/audio/'.$a['filename'];if(!is_file($path))throw new AppError('Аудио файлы жоқ.',404);session_write_close();$size=filesize($path);$start=0;$end=$size-1;$partial=false;
+if(isset($_SERVER['HTTP_RANGE'])){if(!preg_match('/^bytes=(\d*)-(\d*)$/D',$_SERVER['HTTP_RANGE'],$m)||($m[1]===''&&$m[2]==='')){http_response_code(416);header('Content-Range: bytes */'.$size);exit;}if($m[1]==='')$start=max(0,$size-(int)$m[2]);else{$start=(int)$m[1];if($m[2]!=='')$end=min($end,(int)$m[2]);}if($start>$end||$start>=$size){http_response_code(416);header('Content-Range: bytes */'.$size);exit;}$partial=true;}
+header('Content-Type: '.$a['mime']);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store');header('Accept-Ranges: bytes');header('Content-Length: '.($end-$start+1));if($partial){http_response_code(206);header('Content-Range: bytes '.$start.'-'.$end.'/'.$size);}$file=fopen($path,'rb');fseek($file,$start);$remaining=$end-$start+1;while($remaining>0&&!feof($file)){$chunk=fread($file,min(65536,$remaining));echo $chunk;$remaining-=strlen($chunk);}fclose($file);
+}catch(AppError $e){http_response_code($e->status);header('Content-Type: application/json; charset=utf-8');echo json_encode(['error'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}catch(Throwable $e){error_log('Orleu audio: '.$e->getMessage());http_response_code(500);}

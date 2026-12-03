@@ -1,0 +1,10 @@
+/config.php
+/lib/storage/
+/uploads/*
+!/uploads/.htaccess
+.env
+.env.*
+*.sqlite
+*.log
+.DS_Store
+Thumbs.db
